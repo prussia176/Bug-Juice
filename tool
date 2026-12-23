@@ -7,7 +7,7 @@ local mouse = player:GetMouse()
 local CONFIG = {
 	Name = "Bug Juice",
 	TextureId = "rbxassetid://57220785",
-	Grip = CFrame.new(0, 0, -0.5) * CFrame.Angles(math.rad(90), 0, 0),
+	Grip = CFrame.new(0, 0, -0.5),
 	MeshId = "http://www.roblox.com/asset/?id=57219451",
 	MeshTextureId = "http://www.roblox.com/asset/?id=57219520",
 	MeshScale = Vector3.new(1, 1, 1.5),
