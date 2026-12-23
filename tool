@@ -7,8 +7,10 @@ local mouse = player:GetMouse()
 local CONFIG = {
 	Name = "Bug Juice",
 	TextureId = "rbxassetid://57220785",
+	Grip = CFrame.new(0, 0, -0.5) * CFrame.Angles(math.rad(90), 0, 0),
 	MeshId = "http://www.roblox.com/asset/?id=57219451",
 	MeshTextureId = "http://www.roblox.com/asset/?id=57219520",
+	MeshScale = Vector3.new(1, 1, 1.5),
 	SoundId = "http://www.roblox.com/asset/?id=57222314",
 	AnimId = "http://www.roblox.com/Asset?ID=57224942",
 	WalkSpeed = 24,
@@ -35,7 +37,7 @@ local function buildTool()
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
 	tool.Enabled = true
-	tool.GripPos = Vector3.new(0, 0, -0.5)
+	tool.Grip = CONFIG.Grip
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
@@ -48,7 +50,7 @@ local function buildTool()
 	mesh.MeshType = Enum.MeshType.FileMesh
 	mesh.MeshId = CONFIG.MeshId
 	mesh.TextureId = CONFIG.MeshTextureId
-	mesh.Scale = Vector3.new(1, 1, 1.5)
+	mesh.Scale = CONFIG.MeshScale
 	mesh.Parent = handle
 
 	local juiceSound = Instance.new("Sound")
