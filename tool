@@ -63,7 +63,6 @@ local function loadCampingJuice()
 		mesh.Parent = handle
 	end
 
-	-- Отключаем родные скрипты из модели, чтобы не дублировали события в executor'е
 	for _, d in ipairs(tool:GetDescendants()) do
 		if d:IsA("BaseScript") then
 			d.Disabled = true
@@ -182,4 +181,27 @@ local function equipBugJuice()
 			end)
 		end)
 
-		task
+		task.wait(0.5)
+		if handle and handle:IsA("BasePart") then handle.Transparency = 1 end
+
+		task.wait(CONFIG.Duration)
+
+		active = false
+		if jumpConn then jumpConn:Disconnect() jumpConn = nil end
+		if sparkles then sparkles:Destroy() sparkles = nil end
+		if fallbackSound then fallbackSound:Destroy() fallbackSound = nil end
+		stopAnim()
+		if handle and handle:IsA("BasePart") then handle.Transparency = 0 end
+		if hum and hum.Parent then hum.WalkSpeed = origSpeed end
+		tool.Enabled = true
+		setCursor(tool, equipped)
+	end)
+
+	tool.Parent = backpack
+end
+
+equipBugJuice()
+player.CharacterAdded:Connect(function()
+	task.wait(1)
+	equipBugJuice()
+end)
