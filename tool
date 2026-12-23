@@ -1,128 +1,179 @@
-local p = game:GetService("Players").LocalPlayer
-local s = game:GetService("SoundService")
-local bp = p:WaitForChild("Backpack")
+local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
 
-local MODEL_ID = "rbxassetid://117073034480449"
-local SOUND_ID = "rbxassetid://74302138437561"
-local TEXTURE_ID = "http://www.roblox.com/asset/?id=57219520"
-local ANIM_ID = "http://www.roblox.com/asset/?id=57219451"
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
 
-local ok, objs = pcall(function()
-	return game:GetObjects(MODEL_ID)
-end)
+local CONFIG = {
+	Name = "Bug Juice",
+	TextureId = "rbxassetid://57220785",
+	MeshId = "http://www.roblox.com/asset/?id=57219451",
+	MeshTextureId = "http://www.roblox.com/asset/?id=57219520",
+	MeshScale = Vector3.new(1, 1, 1.5),
+	SoundId = "rbxassetid://74302138437561",
+	WalkSpeed = 24,
+	JumpVelocity = 20,
+	Duration = 15,
+	SparklesColor = Color3.fromRGB(102, 153, 0),
+	CursorNormal = "rbxasset://textures\\GunCursor.png",
+	CursorWait = "rbxasset://textures\\GunWaitCursor.png",
+}
 
-local t
-local h
+local function setCursor(tool, equipped)
+	if not mouse then return end
+	if not equipped then
+		mouse.Icon = ""
+		return
+	end
+	mouse.Icon = tool.Enabled and CONFIG.CursorNormal or CONFIG.CursorWait
+end
 
-if ok and objs and #objs > 0 then
-	local obj = objs[1]
-	if obj:IsA("Tool") then
-		t = obj
-		h = t:FindFirstChild("Handle") or t:FindFirstChildWhichIsA("BasePart", true)
-	else
-		t = Instance.new("Tool")
-		t.RequiresHandle = true
-		obj.Parent = t
-		h = obj:IsA("BasePart") and obj or obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart", true)
-		if h and h.Name ~= "Handle" then
-			h.Name = "Handle"
+local function buildTool()
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not backpack then return end
+
+	local oldBp = backpack:FindFirstChild(CONFIG.Name)
+	if oldBp then oldBp:Destroy() end
+	if player.Character then
+		local oldChar = player.Character:FindFirstChild(CONFIG.Name)
+		if oldChar then oldChar:Destroy() end
+	end
+
+	local tool = Instance.new("Tool")
+	tool.Name = CONFIG.Name
+	tool.TextureId = CONFIG.TextureId
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.Enabled = true
+	tool.GripPos = Vector3.new(0, 0, -0.5)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.8, 1.6, 0.8)
+	handle.CanCollide = false
+	handle.Parent = tool
+
+	local mesh = Instance.new("SpecialMesh")
+	mesh.Name = "Mesh"
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = CONFIG.MeshId
+	mesh.TextureId = CONFIG.MeshTextureId
+	mesh.Scale = CONFIG.MeshScale
+	mesh.Parent = handle
+
+	local juiceSound = Instance.new("Sound")
+	juiceSound.Name = "JuiceSound"
+	juiceSound.SoundId = CONFIG.SoundId
+	juiceSound.Volume = 0.7
+	juiceSound.Parent = SoundService
+
+	local equipped = false
+	local active = false
+	local jumpConn
+	local sparkles
+	local animTrack
+
+	local function stopAnim()
+		if animTrack then
+			pcall(function() animTrack:Stop() end)
+			animTrack = nil
 		end
 	end
-end
 
-if not t then
-	t = Instance.new("Tool")
-	t.RequiresHandle = true
-end
-
-if not h then
-	h = Instance.new("Part")
-	h.Name = "Handle"
-	h.Size = Vector3.new(0.6, 1.2, 0.6)
-	h.Color = Color3.fromRGB(102, 153, 0)
-	h.Material = Enum.Material.Glass
-	h.Parent = t
-end
-
-t.Name = "Bug Juice"
-t.TextureId = TEXTURE_ID
-
-local animObj = Instance.new("Animation")
-animObj.Name = "JuiceAnim"
-animObj.AnimationId = ANIM_ID
-animObj.Parent = t
-
-local on = false
-local jConn
-local track
-
-local function stopAnim()
-	if track then
-		pcall(function() track:Stop() end)
-		track = nil
-	end
-end
-
-t.Unequipped:Connect(function()
-	stopAnim()
-	if jConn then jConn:Disconnect() jConn = nil end
-end)
-
-t.Activated:Connect(function()
-	if on then return end
-	local c = p.Character
-	local hum = c and c:FindFirstChildOfClass("Humanoid")
-	local head = c and c:FindFirstChild("Head")
-	if not hum then return end
-
-	on = true
-	local sp = hum.WalkSpeed
-	hum.WalkSpeed = 24
-
-	local animator = hum:FindFirstChildOfClass("Animator")
-	stopAnim()
-	local loadOk, loaded = pcall(function()
-		return animator and animator:LoadAnimation(animObj) or hum:LoadAnimation(animObj)
-	end)
-	if loadOk and loaded then
-		track = loaded
-		pcall(function() track:Play() end)
-	end
-
-	local fx = head and Instance.new("Sparkles", head)
-	if fx then fx.Color = Color3.fromRGB(102, 153, 0) end
-
-	local snd = Instance.new("Sound", s)
-	snd.SoundId = SOUND_ID
-	snd.Volume = 0.7
-	snd:Play()
-
-	jConn = hum.Jumping:Connect(function()
-		if not on then return end
-		local root = p.Character and (p.Character:FindFirstChild("HumanoidRootPart") or p.Character:FindFirstChild("Torso"))
-		if not root then return end
-		local bv = Instance.new("BodyVelocity")
-		bv.MaxForce = Vector3.new(0, 1e5, 0)
-		bv.Velocity = Vector3.new(0, 50, 0)
-		bv.Parent = root
-		task.delay(0.2, function() if bv.Parent then bv:Destroy() end end)
+	tool.Equipped:Connect(function()
+		equipped = true
+		setCursor(tool, true)
 	end)
 
-	for _, part in ipairs(t:GetDescendants()) do
-		if part:IsA("BasePart") then part.Transparency = 1 end
-	end
+	tool.Unequipped:Connect(function()
+		equipped = false
+		setCursor(tool, false)
+		stopAnim()
+		juiceSound:Stop()
+		if jumpConn then
+			jumpConn:Disconnect()
+			jumpConn = nil
+		end
+	end)
 
-	task.wait(15)
+	tool:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if equipped then
+			setCursor(tool, true)
+		end
+	end)
 
-	stopAnim()
-	if jConn then jConn:Disconnect() jConn = nil end
-	if fx then fx:Destroy() end
-	snd:Destroy()
-	if hum and hum.Parent then hum.WalkSpeed = sp end
-	for _, part in ipairs(t:GetDescendants()) do
-		if part:IsA("BasePart") then part.Transparency = 0 end
-	end
-	on = false
+	tool.Activated:Connect(function()
+		if not tool.Enabled or active then return end
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local head = char and char:FindFirstChild("Head")
+		local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("HumanoidRootPart"))
+		if not hum then return end
+
+		active = true
+		tool.Enabled = false
+		setCursor(tool, equipped)
+
+		juiceSound:Play()
+
+		local juiceAnim = tool:FindFirstChild("JuiceAnim")
+		if juiceAnim and juiceAnim:IsA("Animation") then
+			local animator = hum:FindFirstChildOfClass("Animator")
+			stopAnim()
+			local ok, track = pcall(function()
+				return animator and animator:LoadAnimation(juiceAnim) or hum:LoadAnimation(juiceAnim)
+			end)
+			if ok and track then
+				animTrack = track
+				pcall(function() animTrack:Play() end)
+			end
+		end
+
+		if head then
+			sparkles = Instance.new("Sparkles")
+			sparkles.Color = CONFIG.SparklesColor
+			sparkles.Parent = head
+		end
+
+		local origSpeed = hum.WalkSpeed
+		hum.WalkSpeed = CONFIG.WalkSpeed
+
+		if jumpConn then jumpConn:Disconnect() jumpConn = nil end
+		jumpConn = hum.Jumping:Connect(function()
+			if not active or not torso then return end
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "BootsBV"
+			bv.MaxForce = Vector3.new(0, 10000, 0)
+			bv.P = 10000
+			bv.Velocity = Vector3.new(0, CONFIG.JumpVelocity, 0)
+			bv.Parent = torso
+			task.delay(0.5, function()
+				if bv and bv.Parent then bv:Destroy() end
+			end)
+		end)
+
+		task.wait(0.5)
+		handle.Transparency = 1
+
+		task.wait(CONFIG.Duration)
+
+		active = false
+		if jumpConn then jumpConn:Disconnect() jumpConn = nil end
+		if sparkles then sparkles:Destroy() sparkles = nil end
+		stopAnim()
+		handle.Transparency = 0
+		if hum and hum.Parent then hum.WalkSpeed = origSpeed end
+		tool.Enabled = true
+		setCursor(tool, equipped)
+	end)
+
+	tool.Parent = backpack
+end
+
+buildTool()
+player.CharacterAdded:Connect(function()
+	task.wait(1)
+	buildTool()
 end)
 
 t.Parent = bp
